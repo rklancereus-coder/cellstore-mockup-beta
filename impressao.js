@@ -6,9 +6,13 @@
 //    encaixe (+ correção do modelo) e gera um PDF no tamanho real da mesa + a folha guia.
 // Nada aqui muda status de pedido: o que já foi para uma bandeja fica marcado só neste computador.
 const Impressao = (() => {
-  const GAB_PADRAO = { mesaW: 508, mesaH: 330, cols: 4, lins: 2, passoX: 110, passoY: 165, x1: 89, y1: 82 };
+  const GAB_PADRAO = { mesaW: 508, mesaH: 330, cols: 6, lins: 2, igual: true, passoX: 84.7, passoY: 165, x1: 42.3, y1: 82.5 };
   const ler = (k, p) => { try { return JSON.parse(localStorage.getItem(k)) || p; } catch { return p; } };
   let gab = { ...GAB_PADRAO, ...ler('gabarito', {}) };
+  if (gab.v !== 2) gab = { ...GAB_PADRAO, v: 2 }; // 6 × 2 encaixes, a mesa dividida igual (como o Ricardo usa)
+  // dividir igual: cada encaixe é um pedaço igual da mesa e a capinha fica no centro dele
+  function recalcular() { if (!gab.igual) return; gab.passoX = gab.mesaW / gab.cols; gab.passoY = gab.mesaH / gab.lins; gab.x1 = gab.passoX / 2; gab.y1 = gab.passoY / 2; }
+  recalcular();
   let feitos = ler('bandejaFeitos', {});           // caminho do arquivo -> data em que foi para uma bandeja
   let itens = [], carregando = false, verFeitos = false;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -41,23 +45,32 @@ const Impressao = (() => {
     ['x1', 'Centro do encaixe 1: da esquerda'], ['y1', 'Centro do encaixe 1: do topo'], ['passoX', 'Distância entre centros →'], ['passoY', 'Distância entre centros ↓']];
   function telaGabarito() {
     $('#gabCampos').innerHTML = CAMPOS_GAB.map(([k, r]) => `<label class="campo"><span>${r}${['cols', 'lins'].includes(k) ? '' : ' (mm)'}</span>
-      <input type="number" step="${['cols', 'lins'].includes(k) ? 1 : 0.1}" min="0" data-gab="${k}" value="${gab[k]}"></label>`).join('');
+      <input type="number" step="${['cols', 'lins'].includes(k) ? 1 : 0.1}" min="0" data-gab="${k}" value="${num(gab[k])}"></label>`).join('');
     $('#gabCampos').querySelectorAll('input').forEach(i => i.oninput = () => {
       const v = parseFloat(i.value); if (!(v >= 0)) return;
       gab[i.dataset.gab] = ['cols', 'lins'].includes(i.dataset.gab) ? Math.max(1, Math.min(20, Math.round(v))) : v;
-      localStorage.setItem('gabarito', JSON.stringify(gab)); desenharGab(); telaBandeja();
+      recalcular(); salvar(); telaGabarito(); telaBandeja();
     });
+    $('#gabCampos').querySelectorAll('input').forEach(i => i.disabled = gab.igual && ['x1', 'y1', 'passoX', 'passoY'].includes(i.dataset.gab));
+    $('#ckGabIgual').checked = gab.igual;
+    $('#ckGabIgual').onchange = e => { gab.igual = e.target.checked; recalcular(); salvar(); telaGabarito(); telaBandeja(); };
     desenharGab();
   }
+  const salvar = () => localStorage.setItem('gabarito', JSON.stringify(gab));
   function desenharGab(destaque = []) {
     const W = gab.mesaW, H = gab.mesaH, ref = modelos.find(m => m.w > 0) || { w: 75, h: 155 };
-    const fora = encaixes().some(e => e.x - ref.w / 2 < 0 || e.y - ref.h / 2 < 0 || e.x + ref.w / 2 > W || e.y + ref.h / 2 > H);
+    let fora = encaixes().some(e => e.x - ref.w / 2 < 0 || e.y - ref.h / 2 < 0 || e.x + ref.w / 2 > W || e.y + ref.h / 2 > H);
     $('#gabDesenho').innerHTML = `<svg viewBox="-4 -4 ${W + 8} ${H + 8}" style="width:100%;max-height:300px">
       <rect x="0" y="0" width="${W}" height="${H}" fill="#fff" stroke="#9a93a8" stroke-width="0.8"/>
+      ${encaixes().map(e => `<rect x="${e.x - gab.passoX / 2}" y="${e.y - gab.passoY / 2}" width="${gab.passoX}" height="${gab.passoY}" fill="none" stroke="#d9d4e2" stroke-width="0.6" stroke-dasharray="3 2"/>`).join('')}
       ${encaixes().map(e => `<rect x="${e.x - 37}" y="${e.y - 77}" width="74" height="154" rx="8" fill="${destaque.includes(e.n) ? '#f8d3e5' : '#f4f2f7'}" stroke="#b9b2c6" stroke-width="0.8"/>
         <text x="${e.x}" y="${e.y + 6}" font-size="18" text-anchor="middle" fill="#6b6578" font-family="Montserrat,sans-serif">${e.n}</text>`).join('')}
     </svg>`;
-    $('#gabAviso').textContent = fora ? '⚠ Algum encaixe passa da borda da mesa: confira os números.' : `${gab.cols * gab.lins} encaixes · mesa ${W} × ${H} mm`;
+    const largo = modelos.filter(m => m.w > gab.passoX - 1 || m.h > gab.passoY - 1).map(m => m.nome);
+    $('#gabAviso').textContent = fora ? '⚠ Algum encaixe passa da borda da mesa: confira os números.'
+      : largo.length ? `⚠ Maior que o espaço do encaixe (${num(gab.passoX)} × ${num(gab.passoY)} mm): ${largo.slice(0, 4).join(', ')}`
+      : `${gab.cols * gab.lins} encaixes · cada um com ${num(gab.passoX)} × ${num(gab.passoY)} mm · capinha no centro`;
+    fora = fora || largo.length > 0;
     $('#gabAviso').className = 'nota' + (fora ? ' alerta' : '');
   }
 
@@ -270,6 +283,7 @@ const Impressao = (() => {
     const porN = new Map(b.linhas.map(l => [l.n, l]));
     const svg = `<svg viewBox="-4 -4 ${g.mesaW + 8} ${g.mesaH + 8}" style="width:100%;max-height:330px;border:1px solid #ccc">
       <rect width="${g.mesaW}" height="${g.mesaH}" fill="#fff" stroke="#999"/>
+      ${enc.map(e => `<rect x="${e.x - g.passoX / 2}" y="${e.y - g.passoY / 2}" width="${g.passoX}" height="${g.passoY}" fill="none" stroke="#ddd" stroke-dasharray="3 2"/>`).join('')}
       ${enc.map(e => { const l = porN.get(e.n), w = l ? l.w : 70, h = l ? l.h : 150;
         return `<rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" rx="7" fill="${l ? '#fde3ef' : '#fff'}" stroke="${l ? '#d81b7a' : '#ccc'}" stroke-dasharray="${l ? '' : '4 3'}"/>
         <text x="${e.x}" y="${e.y - 4}" font-size="22" font-weight="700" text-anchor="middle">${e.n}</text>
