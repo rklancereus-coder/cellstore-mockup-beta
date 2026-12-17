@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio CS Case BETA</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0816">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<script>window.VERSAO = "202612171517";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Great+Vibes&family=Dancing+Script:wght@700&family=Pacifico&family=Sacramento&family=Allura&family=Satisfy&family=Lobster&family=Bebas+Neue&family=Anton&family=Fredoka:wght@600&family=Baloo+2:wght@800&family=Playfair+Display:ital,wght@1,700&family=Cinzel:wght@700&family=Caveat:wght@700&family=Amatic+SC:wght@700&family=Permanent+Marker&family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=202612171517">
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><img class="ponto" src="icone-192.png" alt="">Estúdio CS Case <span class="selo-beta">BETA</span> <small>Fábrica Cell Store</small>
+    <a class="voltar-portal" href="https://rklancereus-coder.github.io/cellstore-pedidos/" target="portal-cs" title="Abrir os pedidos da fábrica no Portal">‹ Portal</a></div>
+  <nav>
+    <button class="aba ativa" data-tela="editor">Criar mockup</button>
+    <button class="aba" data-tela="fila">Fila <span class="badge" id="badgeFila" hidden>0</span></button>
+    <button class="aba" data-tela="modelos">Modelos</button>
+    <button class="aba" data-tela="impressao">Impressão</button>
+  </nav>
+  <div class="sino-area">
+    <button class="sino" id="btSino" title="Avisos">🔔<span class="badge" id="badgeSino" hidden>0</span></button>
+    <div class="painel-avisos" id="painelAvisos" hidden>
+      <div class="cab-avisos"><b>Avisos</b><button class="btn mini-btn" id="btLerTodos">Marcar todos como lidos</button></div>
+      <div id="listaAvisos"></div>
+    </div>
+  </div>
+  <button class="instalar" id="btInstalar" hidden>⤓ Instalar no computador</button>
+</header>
+
+<!-- ===== EDITOR ===== -->
+<main id="tela-editor" class="tela">
+  <section class="palco" id="palco">
+    <canvas id="cv"></canvas>
+    <svg class="silhueta" id="silhueta" viewBox="0 0 220 440" aria-hidden="true">
+      <defs><linearGradient id="gSil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9d4e4"/><stop offset="1" stop-color="#bfb7d0"/></linearGradient></defs>
+      <ellipse cx="114" cy="428" rx="86" ry="9" fill="#000" opacity=".08"/>
+      <rect x="10" y="6" width="200" height="412" rx="36" fill="url(#gSil)"/>
+      <rect x="10" y="6" width="200" height="412" rx="36" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+      <rect x="26" y="22" width="78" height="78" rx="20" fill="#aaa1bd"/>
+      <circle cx="48" cy="44" r="13" fill="#958ba9"/><circle cx="48" cy="78" r="13" fill="#958ba9"/><circle cx="82" cy="61" r="13" fill="#958ba9"/>
+    </svg>
+    <div class="vazio" id="vazioEditor">
+      <p><b>Arraste a foto do cliente aqui</b><br>ou clique em “Enviar foto”</p>
+    </div>
+    <div class="dica" id="dicaPalco">Arraste para mover · roda do mouse ou pinça para zoom</div>
+  </section>
+
+  <aside class="painel">
+    <div class="bloco pedido">
+      <div class="rotlinha"><label class="rot">Pedido ou cliente</label><button class="btn mini-btn" id="btConta">Entrar</button></div>
+      <form class="linha" id="formPedido">
+        <input type="text" id="inPedido" inputmode="numeric" placeholder="Nº do pedido ou WhatsApp do cliente" autocomplete="off">
+        <button class="btn prim" id="btBuscar" type="submit">Buscar</button>
+      </form>
+      <div class="cartao-pedido" id="cartaoPedido" hidden></div>
+    </div>
+    <div class="bloco abas-capinhas" id="abasCapinhas" hidden></div>
+    <div class="bloco">
+      <label class="rot">Modelo</label>
+      <select id="selModelo" hidden></select>
+      <div class="seletor-modelo" id="seletorModelo"></div>
+    </div>
+
+    <div class="bloco">
+      <label class="rot">Foto do cliente</label>
+      <label class="btn prim arquivo">Enviar foto<input type="file" id="inFoto" accept="image/*" hidden></label>
+      <div class="qual" id="qual" hidden>
+        <span class="farol"></span><div><b id="qualTxt"></b><small id="qualDpi"></small></div>
+      </div>
+      <div class="qual-prob" id="qualProb" hidden></div>
+      <button class="btn ia" id="btAmpliar" hidden title="Amplia a foto com IA para ficar mais nítida na impressão (não muda enquadramento nem cores)">✨ Melhorar resolução</button>
+      <div class="barra" id="barraAmpliar" hidden><div></div><span></span></div>
+      <button class="btn mini-btn" id="btVoltarAmpliar" hidden>↶ Voltar à foto original</button>
+    </div>
+
+    <div class="bloco" id="ajustes" hidden>
+      <label class="rot">Ajuste</label>
+      <div class="linha">
+        <span class="mini">Zoom</span>
+        <input type="range" id="rgZoom" min="5" max="400" value="100">
+        <span class="val" id="vZoom">100%</span>
+      </div>
+      <div class="linha">
+        <span class="mini">Girar</span>
+        <input type="range" id="rgGiro" min="-180" max="180" value="0">
+        <span class="val" id="vGiro">0°</span>
+      </div>
+      <div class="grade4">
+        <button class="btn" id="btCobrir" title="Preencher a capinha inteira">Preencher</button>
+        <button class="btn" id="btGiro90" title="Girar 90°">↻ 90°</button>
+        <button class="btn" id="btEspelhar" title="Espelhar a foto">⇋ Espelhar</button>
+        <button class="btn" id="btCentro" title="Centralizar">Centralizar</button>
+      </div>
+      <details class="opc ajustes-foto" id="ajFoto">
+        <summary>🎨 Ajustes da foto</summary>
+        <div class="linha"><span class="mini">Brilho</span><input type="range" id="ajBrilho" min="50" max="160" value="100"><span class="val" id="vAjBrilho">0</span></div>
+        <div class="linha"><span class="mini">Contraste</span><input type="range" id="ajContraste" min="50" max="160" value="100"><span class="val" id="vAjContraste">0</span></div>
+        <div class="linha"><span class="mini">Saturação</span><input type="range" id="ajSaturacao" min="0" max="200" value="100"><span class="val" id="vAjSaturacao">0</span></div>
+        <div class="linha"><span class="mini">Temperat.</span><input type="range" id="ajTemperatura" min="-50" max="50" value="0"><span class="val" id="vAjTemperatura">0</span></div>
+        <div class="linha"><span class="mini">Nitidez</span><input type="range" id="ajNitidez" min="0" max="100" value="0"><span class="val" id="vAjNitidez">0</span></div>
+        <div class="linha"><span class="mini">Vinheta</span><input type="range" id="ajVinheta" min="0" max="100" value="0"><span class="val" id="vAjVinheta">0</span></div>
+        <label class="rot">Filtros</label>
+        <div class="chips" id="ajFiltros"></div>
+        <div class="grade4">
+          <button class="btn" type="button" id="ajAuto" title="Acerta brilho e contraste sozinho">✨ Automático</button>
+          <button class="btn" type="button" id="ajQuente">☀️ Quente</button>
+          <button class="btn" type="button" id="ajFrio">❄️ Frio</button>
+          <button class="btn perigo" type="button" id="ajDesfazer">Desfazer ajustes</button>
+        </div>
+      </details>
+      <div class="recorte">
+        <button class="btn ia" id="btPreencherIA" title="Completa com IA as partes da capinha que a foto não cobre">✨ Preencher com IA (grátis)</button>
+        <div class="barra" id="barraIA" hidden><div></div><span></span></div>
+        <button class="btn mini-btn" id="btDesfazerIA" hidden>↶ Voltar à foto antes do preenchimento</button>
+      </div>
+      <div class="recorte">
+        <button class="btn escuro" id="btRecortar">✂ Remover fundo da foto</button>
+        <div class="barra" id="barraRecorte" hidden><div></div><span></span></div>
+        <div id="opcRecorte" class="edtexto" hidden>
+          <label class="chk"><input type="checkbox" id="ckRecorte" checked> Usar foto recortada</label>
+          <div class="linha"><span class="mini">Borda</span><input type="range" id="rgBorda" min="0" max="40" value="0"><input type="color" id="corBorda" value="#ffffff" title="Cor da borda"></div>
+          <label class="chk"><input type="checkbox" id="ckSombraRecorte"> Sombra atrás do recorte</label>
+          <label class="rot">Retocar o recorte</label>
+          <div class="grade4">
+            <button class="btn" id="btApagar" data-pincel="apagar">Apagar</button>
+            <button class="btn" id="btRestaurar" data-pincel="restaurar">Restaurar</button>
+          </div>
+          <div class="linha"><span class="mini">Pincel</span><input type="range" id="rgPincel" min="4" max="120" value="30"><button class="btn mini-btn" id="btDesfazer" title="Desfazer retoque">↶ Desfazer</button></div>
+        </div>
+      </div>
+      <button class="btn perigo" id="btTirarFoto">Remover foto</button>
+      <label class="chk"><input type="checkbox" id="ckGuias" checked> Mostrar área da câmera</label>
+    </div>
+
+    <div class="bloco" id="blocoTexto">
+      <div class="rotlinha"><label class="rot">Texto e nome</label><button class="btn mini-btn" id="btAddTexto">+ Adicionar texto</button></div>
+      <div class="chips" id="chipsTexto"></div>
+      <div class="edtexto" id="edTexto" hidden>
+        <textarea id="txTexto" rows="2" placeholder="Digite o nome ou frase"></textarea>
+        <select id="selFonte"></select>
+        <div class="linha"><span class="mini">Tamanho</span><input type="range" id="rgTam" min="2" max="40" step="0.5"><span class="val" id="vTam"></span></div>
+        <div class="cores" id="coresTexto"></div>
+        <div class="linha"><span class="mini">Contorno</span><input type="range" id="rgContorno" min="0" max="20" step="1"><input type="color" id="corContorno" title="Cor do contorno"></div>
+        <div class="linha"><span class="mini">Espaço</span><input type="range" id="rgEsp" min="-10" max="60" step="1"><span class="val" id="vEsp"></span></div>
+        <div class="linha"><span class="mini">Girar</span><input type="range" id="rgGiroTexto" min="-180" max="180" step="1"><span class="val" id="vGiroTexto"></span></div>
+        <div class="grade4">
+          <label class="chk"><input type="checkbox" id="ckSombraTexto"> Sombra</label>
+          <button class="btn" id="btCentroTexto">Centralizar</button>
+          <button class="btn" id="btDuplicar">Duplicar</button>
+          <button class="btn perigo" id="btRemoverTexto">Remover</button>
+        </div>
+      </div>
+      <label class="rot">Fundo da capinha</label>
+      <div class="cores" id="coresFundo"></div>
+      <small class="ajuda">O fundo aparece onde a foto não cobre (ex.: capinha só com nome).</small>
+    </div>
+
+    <div class="bloco" id="saidas" hidden>
+      <label class="rot">Exportar</label>
+      <input type="text" id="inNome" placeholder="Nome do cliente ou nº do pedido">
+      <button class="btn prim" id="btAprov">⬇ Imagem para aprovação</button>
+      <label class="chk"><input type="checkbox" id="ckPrevia" checked> Prévia apresentável (fundo e dados do pedido)</label>
+      <button class="btn whats" id="btEnviarCliente" hidden>Enviar ao cliente no WhatsApp</button>
+      <details class="opc" id="opcMensagem" hidden>
+        <summary>Mensagem ao cliente</summary>
+        <textarea id="txMensagem" rows="6"></textarea>
+        <small class="ajuda">Use {nome}, {celular} e {pedido}: são trocados pelos dados do pedido.</small>
+        <button class="btn mini-btn" id="btMsgPadrao" type="button">Voltar ao texto padrão</button>
+      </details>
+      <button class="btn" id="btImpr">⬇ Arquivo de impressão (300 dpi)</button>
+      <details class="opc">
+        <summary>Opções de impressão</summary>
+        <label class="chk"><input type="checkbox" id="ckEspelhoImp"> Espelhar (sublimação)</label>
+        <label class="chk"><input type="checkbox" id="ckMarcas"> Marcar contorno e câmera</label>
+        <div class="linha"><span class="mini">Sangria</span><input type="number" id="inSangria" value="2" min="0" max="10" step="0.5"><span class="val">mm</span></div>
+      </details>
+    </div>
+    <div class="barra-acao" id="barraAcao" hidden>
+      <button class="btn prim" type="button" id="btBarAprov">⬇ Imagem para aprovação</button>
+      <div class="barra-envio" id="barraEnvio" hidden>
+        <button class="btn whats" type="button" id="btBarEnviar">Enviar ao cliente</button>
+        <button class="btn" type="button" id="btProximo" title="Envia a prévia e já abre o próximo pedido de “A montar”">Enviar e abrir o próximo ›</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ===== MODELOS ===== -->
+<!-- ===== FILA DE PEDIDOS ===== -->
+<main id="tela-fila" class="tela" hidden>
+  <section class="lista-modelos">
+    <div class="cab">
+      <h2>Quadro de artes</h2>
+      <div class="acoes">
+        <div class="chips" id="filtroFila"></div>
+        <button class="btn" id="btAvisos">🔔 Ativar avisos</button>
+        <button class="btn" id="btAtualizarFila">Atualizar</button>
+      </div>
+    </div>
+    <p class="nota" id="notaFila"></p>
+    <div class="fila" id="listaFila"></div>
+  </section>
+</main>
+
+<!-- ===== IMPRESSÃO (BETA) ===== -->
+<main id="tela-impressao" class="tela" hidden>
+  <div class="imp-grade">
+    <section class="imp-card">
+      <h2>1 · Gabarito da impressora</h2>
+      <p class="nota">Medidas em mm, iguais às do seu molde do CorelDRAW. Ficam guardadas neste computador.</p>
+      <div class="imp-campos" id="gabCampos"></div>
+      <div id="gabDesenho"></div>
+      <p class="nota" id="gabAviso"></p>
+    </section>
+    <section class="imp-card">
+      <h2>2 · Medida do modelo e impressão de teste</h2>
+      <p class="nota" id="impResumo"></p>
+      <label class="campo"><span>Modelo</span><select id="impModelo"></select></label>
+      <div id="impStatus"></div>
+      <p class="nota">Meça com o paquímetro a <b>área plana das costas</b> da capinha.</p>
+      <div class="imp-campos tres">
+        <label class="campo"><span>Largura (mm)</span><input type="number" id="impW" step="0.1"></label>
+        <label class="campo"><span>Altura (mm)</span><input type="number" id="impH" step="0.1"></label>
+        <label class="campo"><span>Canto (mm)</span><input type="number" id="impRaio" step="0.5"></label>
+      </div>
+      <div class="imp-acoes">
+        <button class="btn" id="btImpSalvar">Salvar medidas</button>
+        <select id="impEncTeste" class="curto"></select>
+        <button class="btn prim" id="btImpTeste">Imprimir teste</button>
+        <button class="btn" id="btImpTesteTodos" title="Contorno em todos os encaixes (confere o gabarito inteiro)">Teste em todos</button>
+      </div>
+      <div class="imp-corrige">
+        <p class="nota">Depois de imprimir numa capinha lisa: quanto o contorno ficou <b>deslocado</b>, na direção das setas impressas (+X, +Y)? Para o lado contrário, use número negativo.</p>
+        <div class="imp-campos tres">
+          <label class="campo"><span>Saiu em X (mm)</span><input type="number" id="impDx" step="0.1" placeholder="0"></label>
+          <label class="campo"><span>Saiu em Y (mm)</span><input type="number" id="impDy" step="0.1" placeholder="0"></label>
+          <button class="btn" id="btImpCorrigir">Gravar correção</button>
+        </div>
+        <p class="nota" id="impAjAtual"></p>
+        <button class="btn ok" id="btImpOk">✓ Saiu certinho: modelo conferido</button>
+      </div>
+    </section>
+    <section class="imp-card largo">
+      <div class="imp-cab"><h2>3 · Montar bandeja</h2><b id="bandConta"></b></div>
+      <div class="imp-acoes">
+        <button class="btn" id="btBandAtualizar">↻ Atualizar pedidos</button>
+        <button class="btn" id="btBandEncher">Encher a bandeja</button>
+        <button class="btn" id="btBandLimpar">Limpar</button>
+        <label class="chk"><input type="checkbox" id="ckBandFeitos"> Mostrar os que já foram</label>
+        <span class="espaco"></span>
+        <button class="btn" id="btBandGuia">Folha guia da última</button>
+        <button class="btn prim" id="btBandGerar" disabled>Gerar bandeja (PDF + folha guia)</button>
+      </div>
+      <p class="nota">Pedidos aprovados (em produção) que já têm arquivo de impressão. O modelo vem pelo nome do aparelho: confira os que ficarem em vermelho.</p>
+      <div id="bandLista"></div>
+    </section>
+  </div>
+</main>
+
+<main id="tela-modelos" class="tela" hidden>
+  <section class="lista-modelos">
+    <div class="cab">
+      <div><h2>Modelos cadastrados</h2><p class="status-nuvem" id="statusNuvem"></p></div>
+      <div class="acoes">
+        <button class="btn prim" id="btNovo">+ Novo modelo</button>
+        <button class="btn" id="btExportar" title="Salvar todos os modelos num arquivo para levar a outro computador">Salvar pacote</button>
+        <label class="btn arquivo">Abrir pacote<input type="file" id="inPacote" accept=".json" hidden></label>
+      </div>
+    </div>
+    <div class="cartoes" id="cartoes"></div>
+    <p class="nota">Os modelos ficam guardados neste navegador. Para usar em outro computador, use “Salvar pacote” e depois “Abrir pacote” no outro.</p>
+  </section>
+
+  <!-- cadastro -->
+  <section class="cadastro" id="cadastro" hidden>
+    <div class="palco" id="palcoCad">
+      <canvas id="cvCad"></canvas>
+      <div class="zoom-cad" id="zoomCad" hidden>
+        <button class="btn mini-btn" type="button" onclick="verCameraCad()">🔍 Ver câmera</button>
+        <button class="btn mini-btn" type="button" onclick="verInteiroCad()">Ver inteiro</button>
+        <button class="btn mini-btn" type="button" onclick="zoomCad(1/1.4)">−</button>
+        <span id="vZoomCad">100%</span>
+        <button class="btn mini-btn" type="button" onclick="zoomCad(1.4)">+</button>
+      </div>
+      <div class="dica">Clique num furo para acrescentar · arraste para criar um retângulo (depois: mover, puxar cantos, Delete apaga)</div>
+    </div>
+    <aside class="painel">
+      <div class="bloco">
+        <label class="rot">Foto da capinha lisa</label>
+        <label class="btn prim arquivo">Escolher foto<input type="file" id="inBase" accept="image/*" hidden></label>
+        <small class="ajuda">Capinha branca, de frente, num fundo escuro ou colorido (contraste ajuda o recorte). PNG com fundo transparente também serve.</small>
+      </div>
+      <div class="bloco">
+        <label class="rot">Nome do modelo</label>
+        <input type="text" id="cadNome" list="sugestoes" placeholder="Ex.: iPhone 15">
+        <datalist id="sugestoes"></datalist>
+        <label class="rot">Marca</label>
+        <select id="cadMarca"></select>
+        <label class="rot">Área de impressão (mm)</label>
+        <div class="grade2">
+          <label class="campo"><span>Largura</span><input type="number" id="cadW" step="0.1"></label>
+          <label class="campo"><span>Altura</span><input type="number" id="cadH" step="0.1"></label>
+        </div>
+        <small class="ajuda" id="avisoProp"></small>
+      </div>
+      <div class="bloco">
+        <label class="rot">Recorte da capinha</label>
+        <div class="linha"><span class="mini">Sensib.</span><input type="range" id="cadLimiar" min="5" max="120" value="40"><span class="val" id="vLimiar">40</span></div>
+        <label class="rot">Câmeras</label>
+        <label class="chk"><input type="checkbox" id="cadCamAuto" checked> Detectar automaticamente</label>
+        <label class="chk" title="Junta lentes próximas num bloco só, para o recorte pegar flash e sensores (iPhone, a maioria dos modelos). Desligue se a capinha tem um furo separado para cada lente."><input type="checkbox" id="cadCamBloco"> Forçar bloco único em volta das lentes</label>
+        <label class="chk" title="Procura, em volta das lentes, o furo da capinha com flash e sensores. Desligue se o recorte estiver pegando sombra ou reflexo fora da câmera."><input type="checkbox" id="cadCamFuro" checked> Procurar furo em volta das lentes (flash)</label>
+        <small class="ajuda" id="infoCamAuto"></small>
+        <div id="ctrlCamAuto">
+          <div class="linha"><span class="mini">Escuro</span><input type="range" id="cadCamLimiar" min="25" max="85" value="60"><span class="val" id="vCamLimiar">60%</span></div>
+          <div class="linha"><span class="mini">Folga</span><input type="range" id="cadCamFolga" min="0" max="25" value="6"><span class="val" id="vCamFolga">6</span></div>
+        </div>
+        <small class="ajuda">Faltou um furo (flash, sensor)? <b>Clique dentro dele</b> na foto. Arrastar fora cria um retângulo; clique nele para <b>mover</b>, puxe os <b>cantos</b> para ajustar e aperte <b>Delete</b> para apagar.</small>
+        <div id="listaCams" class="cams"></div>
+        <div class="linha" id="linhaRaio"><span class="mini">Cantos</span><input type="range" id="cadRaio" min="0" max="50" value="22"><span class="val" id="vRaio">22%</span></div>
+      </div>
+      <div class="bloco">
+        <label class="rot">Realismo</label>
+        <div class="linha"><span class="mini">Sombra</span><input type="range" id="cadSombra" min="0" max="100" value="85"><span class="val" id="vSombra">85%</span></div>
+        <div class="linha"><span class="mini">Brilho</span><input type="range" id="cadBrilho" min="0" max="100" value="70"><span class="val" id="vBrilho">70%</span></div>
+        <div class="linha" title="Apaga da luz o logo, textos e marcas do aparelho que aparecem na foto"><span class="mini">Limpar</span><input type="range" id="cadLimpar" min="0" max="100" value="70"><span class="val" id="vLimpar">70%</span></div>
+        <small class="ajuda">“Limpar” tira logo e textos do aparelho que aparecem através da capinha.</small>
+        <label class="chk"><input type="checkbox" id="ckTeste" checked> Testar com estampa</label>
+      </div>
+      <div class="bloco botoes">
+        <button class="btn prim" id="btSalvar">Salvar modelo</button>
+        <button class="btn" id="btCancelar">Cancelar</button>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div class="janela" id="janelaLogin" hidden>
+  <form class="caixa-login" id="formLogin">
+    <h3>Entrar com o acesso da fábrica</h3>
+    <p class="ajuda">O mesmo usuário e senha do Portal de pedidos.</p>
+    <input type="text" id="inUsuario" placeholder="Usuário (ex.: fabrica)" autocomplete="username" required>
+    <input type="password" id="inSenha" placeholder="Senha" autocomplete="current-password" required>
+    <small class="ajuda alerta" id="erroLogin"></small>
+    <div class="botoes"><button class="btn" type="button" id="btFecharLogin">Cancelar</button><button class="btn prim" type="submit">Entrar</button></div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js?v=202612171517"></script>
+<script src="db.js?v=202612171517"></script>
+<script src="motor.js?v=202612171517"></script>
+<script src="previa.js?v=202612171517"></script>
+<script src="ajustes.js?v=202612171517"></script>
+<script src="qualidade.js?v=202612171517"></script>
+<script src="app.js?v=202612171517"></script>
+<script src="rascunho.js?v=202612171517"></script>
+<script src="modelos-nuvem.js?v=202612171517"></script>
+<script src="pedido.js?v=202612171517"></script>
+<script src="impressao.js?v=202612171517"></script>
+</body>
+</html>
